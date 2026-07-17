@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SPI 演習システム</title>
+    <style>
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background-color: #f4f6f9; color: #333; margin: 0; padding: 20px; }
+        .container { max-width: 1000px; margin: 0 auto; display: flex; gap: 20px; }
+        .start-screen { max-width: 600px; margin: 80px auto; background: #fff; padding: 40px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); text-align: center; }
+        .start-title { font-size: 24px; font-weight: bold; margin-bottom: 20px; color: #1e3a8a; }
+        .start-info { background-color: #f8f9fa; padding: 20px; border-radius: 8px; text-align: left; margin-bottom: 30px; line-height: 1.8; color: #4a5568; }
+        .main-panel { flex: 3; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); position: relative; }
+        .side-panel { flex: 1; background: #fff; padding: 20px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); display: flex; flex-direction: column; gap: 15px; }
+        .header-area { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #e0e0e0; padding-bottom: 10px; margin-bottom: 20px; }
+        h1 { font-size: 20px; color: #1a1a1a; margin: 0; }
+        .timer-display { font-size: 24px; font-weight: bold; color: #e53e3e; font-family: monospace; background: #fee2e2; padding: 4px 12px; border-radius: 6px; }
+        .category-tag { font-size: 14px; color: #1e3a8a; font-weight: bold; margin-bottom: 10px; }
+        .question-box { margin-top: 10px; }
+        .question { font-size: 18px; font-weight: bold; line-height: 1.6; margin-bottom: 25px; white-space: pre-wrap; font-family: Consolas, Monaco, 'Courier New', Courier, monospace, sans-serif; }
+        
+         
+        .option-btn { background-color: #f8f9fa; border: 2px solid #e2e8f0; border-radius: 8px; font-size: 16px; cursor: pointer; transition: all 0.2s ease; box-sizing: border-box; }
+        .option-btn:hover:not(:disabled) { background-color: #edf2f7; border-color: #cbd5e0; }
+        .option-btn.selected { background-color: #ebf8ff !important; border-color: #3182ce !important; color: #2b6cb0; font-weight: bold; }
+        .option-btn.correct { background-color: #dcfce7 !important; border-color: #22c55e !important; color: #15803d; font-weight: bold; }
+        .option-btn.incorrect { background-color: #fee2e2 !important; border-color: #ef4444 !important; color: #b91c1c; }
+
+         
+        .options.layout-normal { display: flex; flex-direction: column; gap: 12px; }
+        .options.layout-normal .option-btn { display: flex; align-items: flex-start; gap: 14px; padding: 14px 20px; text-align: left; }
+        .options.layout-normal .option-num { background-color: #e2e8f0; color: #1e3a8a; padding: 2px 8px; border-radius: 4px; font-size: 14px; font-weight: bold; flex-shrink: 0; }
+        .options.layout-normal .option-text { flex-grow: 1; white-space: pre-wrap; font-family: Consolas, Monaco, 'Courier New', Courier, monospace, sans-serif; }
+
+         
+        .options.layout-grid { display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); gap: 16px; width: 100%; aspect-ratio: 1 / 1; max-width: 600px; margin: 0 auto 25px auto; }
+        .options.layout-grid .option-btn { height: 100%; display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; position: relative; padding: 45px 16px 16px 16px; text-align: left; }
+        .options.layout-grid .option-num { position: absolute; top: 12px; left: 12px; background-color: #1e3a8a; color: white; padding: 2px 8px; border-radius: 4px; font-size: 14px; font-weight: bold; }
+        .options.layout-grid .option-text { width: 100%; height: 100%; white-space: pre-wrap; font-family: Consolas, Monaco, 'Courier New', Courier, monospace, sans-serif; overflow-y: auto; }
+
+        .feedback-panel { margin-top: 20px; padding: 15px; border-radius: 6px; display: none; line-height: 1.6; white-space: pre-wrap; border-left: 4px solid #3182ce; background: #f8fafc; font-family: Consolas, Monaco, 'Courier New', Courier, monospace, sans-serif; }
+        .control-box { display: flex; justify-content: space-between; margin-top: 40px; gap: 10px; }
+        .nav-btn { background-color: #718096; color: white; border: none; border-radius: 6px; padding: 12px 24px; font-size: 15px; font-weight: bold; cursor: pointer; }
+        .nav-btn:hover { background-color: #4a5568; }
+        .flag-btn { background-color: #fff; color: #dd6b20; border: 2px solid #dd6b20; border-radius: 6px; padding: 10px 15px; font-size: 15px; font-weight: bold; cursor: pointer; }
+        .flag-btn.flagged { background-color: #feebc8; }
+        .submit-btn { background-color: #e53e3e; color: white; padding: 14px; }
+        .submit-btn:hover { background-color: #c53030; }
+        .palette-title { font-weight: bold; font-size: 15px; color: #4a5568; }
+        .palette-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .palette-item { border: 1px solid #cbd5e0; border-radius: 4px; padding: 8px 0; text-align: center; font-size: 14px; font-weight: bold; cursor: pointer; background-color: #fff; position: relative; }
+        .palette-item.answered { background-color: #cbd5e0; color: #4a5568; }
+        .palette-item.current { border: 2px solid #3182ce; color: #3182ce; }
+        .palette-item.flagged::after { content: "🚩"; position: absolute; top: -6px; right: -4px; font-size: 10px; }
+        .score-screen { display: none; width: 100%; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); }
+        .score-num { text-align: center; font-size: 44px; font-weight: bold; color: #3182ce; margin: 20px 0; }
+        .review-item { background: #f8f9fa; border: 1px solid #e2e8f0; border-radius: 8px; padding: 15px; margin-bottom: 15px; text-align: left; font-family: Consolas, Monaco, 'Courier New', Courier, monospace, sans-serif; }
+        .review-q { font-weight: bold; margin-bottom: 8px; }
+        .review-status-correct { color: #38a169; font-weight: bold; }
+        .review-status-incorrect { color: #e53e3e; font-weight: bold; }
+        .review-ans { font-size: 14px; margin: 4px 0; }
+        .review-rationale { font-size: 14px; background: #fff; padding: 10px; border-radius: 4px; margin-top: 8px; border-left: 3px solid #3182ce; color: #4a5568; }
+        .report-area { width: 100%; height: 200px; font-family: monospace; padding: 10px; box-sizing: border-box; margin-top: 15px; border-radius: 6px; border: 1px solid #cbd5e1; background: #f8fafc; }
+        .toast { display: none; position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background-color: #333; color: #fff; padding: 12px 24px; border-radius: 30px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); font-size: 15px; z-index: 1000; opacity: 0; transition: opacity 0.3s ease; }
+    </style>
+</head>
+<body>
+
+<div id="toast-message" class="toast"></div>
+
+<div id="start-container" class="start-screen">
+    <div class="start-title" id="title-display">SPI 演習システム</div>
+    <div class="start-info" id="description-display"></div>
+    
+    <div style="margin-bottom: 25px; text-align: center;">
+        <div style="background: #f8fafc; padding: 15px; border-radius: 6px; border: 1px solid #e2e8f0; display: inline-block; text-align: left; margin: 5px;">
+            <label for="question-count-select" style="font-weight: bold; margin-right: 10px; color: #475569;">出題問題数:</label>
+            <select id="question-count-select" style="padding: 8px 16px; font-size: 15px; border-radius: 6px; border: 1px solid #cbd5e1; background: white; cursor: pointer;">
+                <option value="all" selected>全問出題</option>
+                <option value="10">10問</option>
+                <option value="20">20問</option>
+                <option value="30">30問</option>
+                <option value="50">50問</option>
+            </select>
+        </div>
+        
+        <div id="category-select-container" style="background: #f8fafc; padding: 15px; border-radius: 6px; border: 1px solid #e2e8f0; display: none; text-align: left; margin: 5px;">
+            <label for="category-select" style="font-weight: bold; margin-right: 10px; color: #475569;">出題カテゴリ:</label>
+            <select id="category-select" style="padding: 8px 16px; font-size: 15px; border-radius: 6px; border: 1px solid #cbd5e1; background: white; cursor: pointer;">
+                <option value="all" selected>全カテゴリ</option>
+            </select>
+        </div>
+    </div>
+    <br>
+    <button class="nav-btn submit-btn" style="width: 100%; font-size: 18px; background-color: #1e3a8a;" onclick="startExam()">演習を開始する</button>
+</div>
+
+<div class="container" id="exam-container" style="display: none;">
+    <div class="main-panel">
+        <div class="header-area">
+            <h1 id="progress">問題 1 / --</h1>
+            <div class="timer-display" id="timer">00:00</div>
+        </div>
+
+        <div class="question-box">
+            <div id="category-display" class="category-tag">【カテゴリ】</div>
+            <div class="question" id="question-text">読み込み中...</div>
+            <div id="options-container"></div>
+            <div id="instant-feedback" class="feedback-panel"></div>
+        </div>
+
+        <div class="control-box">
+            <button class="nav-btn" onclick="prevQuestion()">前の問題へ</button>
+            <button class="flag-btn" id="flag-button" onclick="toggleFlag()">🚩 あとで確認</button>
+            <button class="nav-btn" id="next-button" onclick="nextQuestion()">次の問題へ</button>
+        </div>
+    </div>
+
+    <div class="side-panel" id="sidebar-panel">
+        <div class="palette-title">問題一覧</div>
+        <div class="palette-grid" id="palette-grid"></div>
+        <hr style="border: 0; border-top: 1px solid #e2e8f0; width: 100%; margin: 10px 0;">
+        <button class="nav-btn submit-btn" id="finish-btn" style="width: 100%; margin: 0;" onclick="submitExam(false)">演習を終了して採点</button>
+    </div>
+</div>
+
+<div class="container" id="score-container" style="display: none;">
+    <div class="score-screen" style="display: block;">
+        <h1>演習結果・レポート発表</h1>
+        <div class="score-num" id="final-score">0 / --</div>
+        <p style="text-align: center; color: #4a5568;">お疲れ様でした！解説の確認と、AIメンターへのレポートコピーが可能です。</p>
+        
+        <button class="nav-btn" style="background-color: #3182ce; width: 100%; padding: 12px; margin-bottom: 10px;" onclick="copyReport()">レポートをクリップボードにコピー</button>
+        <textarea id="report-text" class="report-area" readonly></textarea>
+
+        <h2>正誤と解説の確認</h2>
+        <div id="review-list"></div>
+
+        <button class="nav-btn" onclick="location.reload()" style="background-color: #718096; width: 100%; padding: 12px; margin-top: 20px;">もう一度最初から挑戦する</button>
+    </div>
+</div>
+
+<script type="application/json" id="raw-config">{"mode":"practice","timeLimit":40,"layout":"normal"}</script>
+<script type="application/json" id="raw-questions">[{"id":"SPI_001","category":"二語の関係","question":"次の二語の関係と最も近い関係のペアを選びなさい。<br>「机 ： 家具」","options":[{"text":"リンゴ ： 果物","isCorrect":true,"rationale":"机は家具の一種であるという包含関係（小概念：大概念）が成り立ちます。<br>リンゴ：果物のペアも、リンゴは果物の一種であるため、同じ関係になります。<br>自動車：タイヤのペアは全体と部分の関係です。<br>学校：生徒のペアは場所と所属する人の関係です。<br>親：子供のペアは対比や血縁の関係です。"},{"text":"自動車 ： タイヤ","isCorrect":false,"rationale":"机は家具の一種であるという包含関係（小概念：大概念）が成り立ちます。<br>リンゴ：果物のペアも、リンゴは果物の一種であるため、同じ関係になります。<br>自動車：タイヤのペアは全体と部分の関係です。<br>学校：生徒のペアは場所と所属する人の関係です。<br>親：子供のペアは対比や血縁の関係です。"},{"text":"学校 ： 生徒","isCorrect":false,"rationale":"机は家具の一種であるという包含関係（小概念：大概念）が成り立ちます。<br>リンゴ：果物のペアも、リンゴは果物の一種であるため、同じ関係になります。<br>自動車：タイヤのペアは全体と部分の関係です。<br>学校：生徒のペアは場所と所属する人の関係です。<br>親：子供のペアは対比や血縁の関係です。"},{"text":"親 ： 子供","isCorrect":false,"rationale":"机は家具の一種であるという包含関係（小概念：大概念）が成り立ちます。<br>リンゴ：果物のペアも、リンゴは果物の一種であるため、同じ関係になります。<br>自動車：タイヤのペアは全体と部分の関係です。<br>学校：生徒のペアは場所と所属する人の関係です。<br>親：子供のペアは対比や血縁の関係です。"}]},{"id":"SPI_002","category":"熟語の成り立ち","question":"次の熟語の構成関係（成り立ち）として、最も適切なものを選びなさい。<br>「読書」","options":[{"text":"上の漢字が下の漢字の目的語・補語になっている関係","isCorrect":false,"rationale":"「読書」は「書（ほん）を読（よ）む」と自然に訓読できるため、下の漢字が上の漢字の目的語になっている関係です。<br>下の漢字が上の漢字の目的語・補語になっている関係が正解となります。<br>上の漢字が下の漢字の目的語・補語になっている関係という表現は、主従が逆転した選択肢を選ぶ罠です。<br>上の漢字が下の漢字を修飾している関係は「訓読」や「大雨」などの関係です。<br>意味が似ている漢字を重ねた関係は「河川」や「国家」などの関係です。"},{"text":"下の漢字が上の漢字の目的語・補語になっている関係","isCorrect":true,"rationale":"「読書」は「書（ほん）を読（よ）む」と自然に訓読できるため、下の漢字が上の漢字の目的語になっている関係です。<br>下の漢字が上の漢字の目的語・補語になっている関係が正解となります。<br>上の漢字が下の漢字の目的語・補語になっている関係という表現は、主従が逆転した選択肢を選ぶ罠です。<br>上の漢字が下の漢字を修飾している関係は「訓読」や「大雨」などの関係です。<br>意味が似ている漢字を重ねた関係は「河川」や「国家」などの関係です。"},{"text":"上の漢字が下の漢字を修飾している関係","isCorrect":false,"rationale":"「読書」は「書（ほん）を読（よ）む」と自然に訓読できるため、下の漢字が上の漢字の目的語になっている関係です。<br>下の漢字が上の漢字の目的語・補語になっている関係が正解となります。<br>上の漢字が下の漢字の目的語・補語になっている関係という表現は、主従が逆転した選択肢を選ぶ罠です。<br>上の漢字が下の漢字を修飾している関係は「訓読」や「大雨」などの関係です。<br>意味が似ている漢字を重ねた関係は「河川」や「国家」などの関係です。"},{"text":"意味が似ている漢字を重ねた関係","isCorrect":false,"rationale":"「読書」は「書（ほん）を読（よ）む」と自然に訓読できるため、下の漢字が上の漢字の目的語になっている関係です。<br>下の漢字が上の漢字の目的語・補語になっている関係が正解となります。<br>上の漢字が下の漢字の目的語・補語になっている関係という表現は、主従が逆転した選択肢を選ぶ罠です。<br>上の漢字が下の漢字を修飾している関係は「訓読」や「大雨」などの関係です。<br>意味が似ている漢字を重ねた関係は「河川」や「国家」などの関係です。"}]},{"id":"SPI_003","category":"損益算","question":"ある商品を原価の3割の利益を見込んで定価をつけましたが、売れなかったため定価の2割引きで販売したところ、利益は120円でした。この商品の原価はいくらですか。","options":[{"text":"3000円","isCorrect":true,"rationale":"原価を1とすると、3割の利益を見込んだ定価は1.3となります。<br>この定価の2割引きで販売したため、売価は1.3 × (1 - 0.2) = 1.04となります。<br>したがって、実際の利益は売価から原価を引いた 1.04 - 1 = 0.04（4%）にあたります。<br>この0.04が120円に相当するため、原価は 120 ÷ 0.04 = 3000円 と計算できます。<br>1200円となる理由は、3割の利益から2割引きを単純に引き算して1割（10%）の利益と誤認する罠に捕まった場合です。<br>2400円や4000円は計算途中の数値を誤って組み合わせた場合の数値です。"},{"text":"2400円","isCorrect":false,"rationale":"原価を1とすると、3割の利益を見込んだ定価は1.3となります。<br>この定価の2割引きで販売したため、売価は1.3 × (1 - 0.2) = 1.04となります。<br>したがって、実際の利益は売価から原価を引いた 1.04 - 1 = 0.04（4%）にあたります。<br>この0.04が120円に相当するため、原価は 120 ÷ 0.04 = 3000円 と計算できます。<br>1200円となる理由は、3割の利益から2割引きを単純に引き算して1割（10%）の利益と誤認する罠に捕まった場合です。<br>2400円や4000円は計算途中の数値を誤って組み合わせた場合の数値です。"},{"text":"1200円","isCorrect":false,"rationale":"原価を1とすると、3割の利益を見込んだ定価は1.3となります。<br>この定価の2割引きで販売したため、売価は1.3 × (1 - 0.2) = 1.04となります。<br>したがって、実際の利益は売価から原価を引いた 1.04 - 1 = 0.04（4%）にあたります。<br>この0.04が120円に相当するため、原価は 120 ÷ 0.04 = 3000円 と計算できます。<br>1200円となる理由は、3割の利益から2割引きを単純に引き算して1割（10%）の利益と誤認する罠に捕まった場合です。<br>2400円や4000円は計算途中の数値を誤って組み合わせた場合の数値です。"},{"text":"4000円","isCorrect":false,"rationale":"原価を1とすると、3割の利益を見込んだ定価は1.3となります。<br>この定価の2割引きで販売したため、売価は1.3 × (1 - 0.2) = 1.04となります。<br>したがって、実際の利益は売価から原価を引いた 1.04 - 1 = 0.04（4%）にあたります。<br>この0.04が120円に相当するため、原価は 120 ÷ 0.04 = 3000円 と計算できます。<br>1200円となる理由は、3割の利益から2割引きを単純に引き算して1割（10%）の利益と誤認する罠に捕まった場合です。<br>2400円や4000円は計算途中の数値を誤って組み合わせた場合の数値です。"}]},{"id":"SPI_004","category":"確率","question":"2個のサイコロを同時に投げるとき、出た目の和が5の倍数になる確率はいくらですか。","options":[{"text":"7 / 36","isCorrect":true,"rationale":"2個のサイコロを同時に投げるすべての出方は 6 × 6 = 36通りあります。<br>出た目の和が5の倍数（5または10）になる組み合わせを書き出します。<br>和が5になる場合は、(1, 4)、(2, 3)、(3, 2)、(4, 1) の4通りです。<br>和が10になる場合は、(4, 6)、(5, 5)、(6, 4) の3通りです。<br>これらを合わせると 4 + 3 = 7通りとなります。<br>したがって、求める確率は 7 / 36 となります。<br>1 / 6（36分の中の6通り）となる理由は、(4, 6)と(6, 4)を同じものとみなすなど、サイコロを区別せずに数え漏らしが生じた場合の罠です。<br>5 / 36となる理由は、和が5になる場合のみを計算してしまった場合の数値です。<br>2 / 9（36分の中の8通り）となる理由は、組み合わせを重複してカウントしてしまった場合の数値です。"},{"text":"1 / 6","isCorrect":false,"rationale":"2個のサイコロを同時に投げるすべての出方は 6 × 6 = 36通りあります。<br>出た目の和が5の倍数（5または10）になる組み合わせを書き出します。<br>和が5になる場合は、(1, 4)、(2, 3)、(3, 2)、(4, 1) の4通りです。<br>和が10になる場合は、(4, 6)、(5, 5)、(6, 4) の3通りです。<br>これらを合わせると 4 + 3 = 7通りとなります。<br>したがって、求める確率は 7 / 36 となります。<br>1 / 6（36分の中の6通り）となる理由は、(4, 6)と(6, 4)を同じものとみなすなど、サイコロを区別せずに数え漏らしが生じた場合の罠です。<br>5 / 36となる理由は、和が5になる場合のみを計算してしまった場合の数値です。<br>2 / 9（36分の中の8通り）となる理由は、組み合わせを重複してカウントしてしまった場合の数値です。"},{"text":"5 / 36","isCorrect":false,"rationale":"2個のサイコロを同時に投げるすべての出方は 6 × 6 = 36通りあります。<br>出た目の和が5の倍数（5または10）になる組み合わせを書き出します。<br>和が5になる場合は、(1, 4)、(2, 3)、(3, 2)、(4, 1) の4通りです。<br>和が10になる場合は、(4, 6)、(5, 5)、(6, 4) の3通りです。<br>これらを合わせると 4 + 3 = 7通りとなります。<br>したがって、求める確率は 7 / 36 となります。<br>1 / 6（36分の中の6通り）となる理由は、(4, 6)と(6, 4)を同じものとみなすなど、サイコロを区別せずに数え漏らしが生じた場合の罠です。<br>5 / 36となる理由は、和が5になる場合のみを計算してしまった場合の数値です。<br>2 / 9（36分の中の8通り）となる理由は、組み合わせを重複してカウントしてしまった場合の数値です。"},{"text":"2 / 9","isCorrect":false,"rationale":"2個のサイコロを同時に投げるすべての出方は 6 × 6 = 36通りあります。<br>出た目の和が5の倍数（5または10）になる組み合わせを書き出します。<br>和が5になる場合は、(1, 4)、(2, 3)、(3, 2)、(4, 1) の4通りです。<br>和が10になる場合は、(4, 6)、(5, 5)、(6, 4) の3通りです。<br>これらを合わせると 4 + 3 = 7通りとなります。<br>したがって、求める確率は 7 / 36 となります。<br>1 / 6（36分の中の6通り）となる理由は、(4, 6)と(6, 4)を同じものとみなすなど、サイコロを区別せずに数え漏らしが生じた場合の罠です。<br>5 / 36となる理由は、和が5になる場合のみを計算してしまった場合の数値です。<br>2 / 9（36分の中の8通り）となる理由は、組み合わせを重複してカウントしてしまった場合の数値です。"}]},{"id":"SPI_005","category":"速度算","question":"長さ150mの列車が、長さ450mのトンネルに入り始めてから完全に通り抜けるまでに30秒かかりました。この列車の速さは時速何kmですか。","options":[{"text":"時速72km","isCorrect":true,"rationale":"列車がトンネルに入り始めてから完全に通り抜けるまでに進む距離は、トンネルの長さと列車自身の長さの合計になります。<br>つまり、進んだ距離は 150m + 450m = 600m です。<br>これを30秒で進んだため、秒速は 600m ÷ 30秒 = 秒速20m となります。<br>問題では「時速何kmか」を求められているため、秒速を時速に変換します。秒速に3.6をかけると時速になるため、20 × 3.6 = 時速72km となります。<br>秒速20mという選択肢は、単位の変換を忘れて計算途中の数値をそのまま選んでしまう典型的な罠です。<br>時速54kmとなる理由は、列車の長さを足さずにトンネルの長さ（450m）だけで計算を進めてしまった場合の数値です。<br>時速108kmは計算ミスや距離の誤認による数値です。"},{"text":"秒速20m","isCorrect":false,"rationale":"列車がトンネルに入り始めてから完全に通り抜けるまでに進む距離は、トンネルの長さと列車自身の長さの合計になります。<br>つまり、進んだ距離は 150m + 450m = 600m です。<br>これを30秒で進んだため、秒速は 600m ÷ 30秒 = 秒速20m となります。<br>問題では「時速何kmか」を求められているため、秒速を時速に変換します。秒速に3.6をかけると時速になるため、20 × 3.6 = 時速72km となります。<br>秒速20mという選択肢は、単位の変換を忘れて計算途中の数値をそのまま選んでしまう典型的な罠です。<br>時速54kmとなる理由は、列車の長さを足さずにトンネルの長さ（450m）だけで計算を進めてしまった場合の数値です。<br>時速108kmは計算ミスや距離の誤認による数値です。"},{"text":"時速54km","isCorrect":false,"rationale":"列車がトンネルに入り始めてから完全に通り抜けるまでに進む距離は、トンネルの長さと列車自身の長さの合計になります。<br>つまり、進んだ距離は 150m + 450m = 600m です。<br>これを30秒で進んだため、秒速は 600m ÷ 30秒 = 秒速20m となります。<br>問題では「時速何kmか」を求められているため、秒速を時速に変換します。秒速に3.6をかけると時速になるため、20 × 3.6 = 時速72km となります。<br>秒速20mという選択肢は、単位の変換を忘れて計算途中の数値をそのまま選んでしまう典型的な罠です。<br>時速54kmとなる理由は、列車の長さを足さずにトンネルの長さ（450m）だけで計算を進めてしまった場合の数値です。<br>時速108kmは計算ミスや距離の誤認による数値です。"},{"text":"時速108km","isCorrect":false,"rationale":"列車がトンネルに入り始めてから完全に通り抜けるまでに進む距離は、トンネルの長さと列車自身の長さの合計になります。<br>つまり、進んだ距離は 150m + 450m = 600m です。<br>これを30秒で進んだため、秒速は 600m ÷ 30秒 = 秒速20m となります。<br>問題では「時速何kmか」を求められているため、秒速を時速に変換します。秒速に3.6をかけると時速になるため、20 × 3.6 = 時速72km となります。<br>秒速20mという選択肢は、単位の変換を忘れて計算途中の数値をそのまま選んでしまう典型的な罠です。<br>時速54kmとなる理由は、列車の長さを足さずにトンネルの長さ（450m）だけで計算を進めてしまった場合の数値です。<br>時速108kmは計算ミスや距離の誤認による数値です。"}]}]</script>
+
+<script>
+const appConfig = JSON.parse(document.getElementById("raw-config").textContent);
+const originalQuizData = JSON.parse(document.getElementById("raw-questions").textContent);
+
+let quizData = [];
+let currentQuestionIndex = 0;
+let userAnswers = {}; 
+let flaggedQuestions = {};
+let timerInterval = null;
+let timeRemaining = 0;
+let examStartTime = 0; 
+
+function showToast(message) {
+    const toast = document.getElementById("toast-message");
+    toast.innerText = message;
+    toast.style.display = "block";
+    setTimeout(() => { toast.style.opacity = "1"; }, 10);
+    
+    setTimeout(() => {
+        toast.style.opacity = "0";
+        setTimeout(() => { toast.style.display = "none"; }, 300);
+    }, 2500);
+}
+
+function startExamTimer() {
+    if (timerInterval) clearInterval(timerInterval);
+    updateTimerDisplay();
+    timerInterval = setInterval(() => {
+        timeRemaining--;
+        updateTimerDisplay();
+        
+        if (timeRemaining <= 0) {
+            clearInterval(timerInterval);
+            showToast("制限時間になりました。自動的に採点を行います。");
+            setTimeout(() => { submitExam(true); }, 1500); 
+        }
+    }, 1000);
+}
+
+function updateTimerDisplay() {
+    const minutes = Math.floor(timeRemaining / 60);
+    const seconds = timeRemaining % 60;
+    document.getElementById("timer").innerText = 
+        `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+}
+
+function formatText(text) {
+    
+    if (text === null || text === undefined || text === "") {
+        return "";
+    }
+    
+    
+    
+    let escaped = String(text)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    
+    
+    escaped = escaped.replace(/&lt;br\s*\/?&gt;/gi, "<br>");
+    escaped = escaped.replace(/&lt;u&gt;/gi, "<u>").replace(/&lt;\/u&gt;/gi, "</u>");
+    escaped = escaped.replace(/&lt;b&gt;/gi, "<b>").replace(/&lt;\/b&gt;/gi, "</b>");
+    escaped = escaped.replace(/&lt;strong&gt;/gi, "<strong>").replace(/&lt;\/strong&gt;/gi, "</strong>");
+    
+    
+    escaped = escaped.replace(/\n/g, "<br>");
+    
+    return escaped;
+}
+
+function generateCategoryOptions() {
+    const categorySelect = document.getElementById("category-select");
+    const categories = originalQuizData.map(q => q.category ? q.category.toString() : "未分類");
+    const uniqueCategories = [...new Set(categories)].filter(Boolean).sort();
+    
+    uniqueCategories.forEach(cat => {
+        const option = document.createElement("option");
+        option.value = cat;
+        option.textContent = cat;
+        categorySelect.appendChild(option);
+    });
+}
+
+window.onload = function() {
+    if (appConfig.mode === "practice") {
+        document.getElementById("description-display").innerHTML = "一問一答形式の演習です。解答したその場で正誤と解説が表示されます。<br>（制限時間なし・マイペース演習）";
+        document.getElementById("timer").style.display = "none";
+        document.getElementById("sidebar-panel").style.display = "none";
+        document.getElementById("flag-button").style.display = "none";
+        
+        document.getElementById("category-select-container").style.display = "inline-block";
+        generateCategoryOptions();
+        
+        const ctrlBox = document.querySelector(".control-box");
+        const pBtn = document.createElement("button");
+        pBtn.className = "nav-btn submit-btn";
+        pBtn.innerText = "演習を終了して採点";
+        pBtn.onclick = function() { submitExam(false); }; 
+        ctrlBox.appendChild(pBtn);
+    } else {
+        document.getElementById("description-display").innerHTML = `本番と同様の形式で一括採点を行います。<br>制限時間（${appConfig.timeLimit}分）内に全問解答してください。`;
+    }
+};
+
+function shuffle(array) {
+    for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+    }
+    return array;
+}
+
+function startExam() {
+    document.getElementById('start-container').style.display = 'none';
+    document.getElementById('exam-container').style.display = 'flex';
+    
+    examStartTime = Date.now(); 
+    
+    let allQuestions = JSON.parse(JSON.stringify(originalQuizData));
+    
+    if (appConfig.mode === "practice") {
+        const selectedCategory = document.getElementById("category-select").value;
+        if (selectedCategory !== "all") {
+            allQuestions = allQuestions.filter(q => (q.category ? q.category.toString() : "未分類") === selectedCategory);
+        }
+    }
+    
+    shuffle(allQuestions);
+    
+    const countSelect = document.getElementById("question-count-select").value;
+    let targetCount = allQuestions.length;
+    if (countSelect !== "all") {
+        targetCount = Math.min(parseInt(countSelect), allQuestions.length);
+    }
+    
+    quizData = allQuestions.slice(0, targetCount);
+    quizData.forEach(q => {
+        shuffle(q.options);
+    });
+    if (appConfig.mode === "mock") {
+        buildPalette();
+        timeRemaining = appConfig.timeLimit * 60;
+        startExamTimer();
+    }
+    loadQuestion();
+}
+
+function buildPalette() {
+    const grid = document.getElementById('palette-grid');
+    grid.innerHTML = '';
+    quizData.forEach((_, index) => {
+        const item = document.createElement('div');
+        item.className = 'palette-item';
+        item.id = `palette-${index}`;
+        item.innerText = index + 1;
+        item.onclick = () => jumpToQuestion(index);
+        grid.appendChild(item);
+    });
+}
+
+function updatePaletteStatus() {
+    if (appConfig.mode !== "mock") return;
+    quizData.forEach((_, index) => {
+        const item = document.getElementById(`palette-${index}`);
+        if (!item) return;
+        item.className = 'palette-item';
+        if (index === currentQuestionIndex) item.classList.add('current');
+        if (userAnswers[index] !== undefined) item.classList.add('answered');
+        if (flaggedQuestions[index]) item.classList.add('flagged');
+    });
+}
+
+function loadQuestion() {
+    if (quizData.length === 0) return;
+    const currentQuestion = quizData[currentQuestionIndex];
+    document.getElementById('progress').innerText = `問題 ${currentQuestionIndex + 1} / ${quizData.length}`;
+    document.getElementById('category-display').innerText = `${currentQuestion.category || "未分類"}`;
+    
+    document.getElementById('question-text').innerHTML = formatText(currentQuestion.question);
+    
+    const optionsContainer = document.getElementById('options-container');
+    optionsContainer.innerHTML = '';
+    optionsContainer.className = `options layout-${appConfig.layout || 'normal'}`;
+    
+    const feedbackPanel = document.getElementById("instant-feedback");
+    feedbackPanel.style.display = "none";
+    feedbackPanel.innerHTML = "";
+    const correctOption = currentQuestion.options.find(o => o.isCorrect);
+    
+    currentQuestion.options.forEach((option, index) => {
+        const button = document.createElement('button');
+        button.className = 'option-btn';
+        
+        button.innerHTML = `<span class="option-num">${index + 1}</span><div class="option-text">${formatText(option.text)}</div>`;
+        
+        if (appConfig.mode === "mock") {
+            if (userAnswers[currentQuestionIndex] === index) button.classList.add('selected');
+            button.onclick = () => selectOption(index);
+        } else {
+            if (userAnswers[currentQuestionIndex] !== undefined) {
+                if (option.isCorrect) button.classList.add('correct');
+                if (userAnswers[currentQuestionIndex] === index && !option.isCorrect) button.classList.add('incorrect');
+                button.disabled = true;
+            } else {
+                button.onclick = () => selectOption(index);
+            }
+        }
+        optionsContainer.appendChild(button);
+    });
+    if (appConfig.mode === "practice" && userAnswers[currentQuestionIndex] !== undefined) {
+        const selectedOption = currentQuestion.options[userAnswers[currentQuestionIndex]];
+        const isCorrect = selectedOption ? selectedOption.isCorrect : false;
+        feedbackPanel.style.display = "block";
+        
+        feedbackPanel.innerHTML = `<strong>${isCorrect ? "◯ 正解！" : "✕ 不正解..."}</strong><br><br><strong>解説:</strong><br>${correctOption ? formatText(correctOption.rationale) : "解説はありません。"}`;
+    }
+
+    const flagBtn = document.getElementById('flag-button');
+    if (flagBtn) {
+        if (flaggedQuestions[currentQuestionIndex]) {
+            flagBtn.classList.add('flagged');
+        } else {
+            flagBtn.classList.remove('flagged');
+        }
+    }
+
+    updatePaletteStatus();
+}
+
+function selectOption(selectedIndex) {
+    userAnswers[currentQuestionIndex] = selectedIndex;
+    if (appConfig.mode === "mock") {
+        const buttons = document.querySelectorAll('.option-btn');
+        buttons.forEach((btn, idx) => {
+            if (idx === selectedIndex) {
+                btn.classList.add('selected');
+            } else {
+                btn.classList.remove('selected');
+            }
+        });
+        updatePaletteStatus();
+    } else {
+        loadQuestion();
+    }
+}
+
+function scrollToTop() {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function nextQuestion() { 
+    if (currentQuestionIndex < quizData.length - 1) { 
+        currentQuestionIndex++;
+        loadQuestion(); 
+        scrollToTop();
+    } 
+}
+
+function prevQuestion() { 
+    if (currentQuestionIndex > 0) { 
+        currentQuestionIndex--;
+        loadQuestion(); 
+        scrollToTop();
+    } 
+}
+
+function jumpToQuestion(index) { 
+    currentQuestionIndex = index; 
+    loadQuestion(); 
+    scrollToTop();
+}
+
+function toggleFlag() {
+    flaggedQuestions[currentQuestionIndex] = !flaggedQuestions[currentQuestionIndex];
+    loadQuestion();
+}
+
+// 【機能変更】引数 isAuto を追加し、誤クリック防止のガードロジックを実装
+function submitExam(isAuto = false) {
+    if (!isAuto) {
+        const unansweredCount = quizData.length - Object.keys(userAnswers).length;
+        let confirmMessage = "演習を終了して採点を行いますか？";
+        if (unansweredCount > 0) {
+            confirmMessage = `まだ未回答の問題が ${unansweredCount} 問あります。\n本当に演習を終了して採点を行いますか？`;
+        }
+        if (!confirm(confirmMessage)) {
+            return; 
+        }
+    }
+
+    if (timerInterval) clearInterval(timerInterval);
+    
+    
+    const totalElapsedMs = Date.now() - examStartTime;
+    const totalSeconds = Math.floor(totalElapsedMs / 1000);
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    const totalTimeStr = `${minutes}分${seconds}秒`;
+
+    document.getElementById('exam-container').style.display = 'none';
+    document.getElementById('score-container').style.display = 'block';
+    
+    let finalScore = 0;
+    let reportDetails = "";
+    let catStats = {};
+    
+    const reviewList = document.getElementById('review-list');
+    reviewList.innerHTML = '';
+    quizData.forEach((question, idx) => {
+        const categoryName = question.category ? question.category.toString() : "未分類";
+        if (!catStats[categoryName]) catStats[categoryName] = { total: 0, correct: 0 };
+        catStats[categoryName].total++;
+
+        const selectedIdx = userAnswers[idx];
+        const correctOption = question.options.find(o => o.isCorrect);
+        const selectedOption = selectedIdx !== undefined ? question.options[selectedIdx] : null;
+        const isCorrect = selectedOption ? selectedOption.isCorrect : false;
+        
+        if (isCorrect) {
+            finalScore++;
+            catStats[categoryName].correct++;
+        }
+
+        const item = document.createElement('div');
+        item.className = 'review-item';
+        const statusClass = isCorrect ? 'review-status-correct' : 'review-status-incorrect';
+        const statusText = isCorrect ? '【正解】' : (selectedIdx === undefined ? '【未回答】' : '【不正解】');
+        
+        item.innerHTML = `
+            <div class="review-q">Q${idx + 1}. ${formatText(question.question)} <span class="${statusClass}">${statusText}</span></div>
+            <div class="review-ans">あなたの回答: <strong>${selectedOption ? formatText(selectedOption.text) : '（未回答）'}</strong></div>
+            ${!isCorrect && correctOption ? `<div class="review-ans" style="color: #2b6cb0;">正しい解答: <strong>${formatText(correctOption.text)}</strong></div>` : ''}
+            <div class="review-rationale">
+                <strong>正解の解説:</strong><br>
+                ${correctOption ? formatText(correctOption.rationale) : '解説はありません。'}
+            </div>
+        `;
+        reviewList.appendChild(item);
+
+        if (!isCorrect) {
+            let userAnsText = (selectedOption && selectedOption.text !== undefined) ? selectedOption.text : "（未回答）";
+            let correctAnsText = (correctOption && correctOption.text !== undefined) ? correctOption.text : "不明";
+            reportDetails += `[問${idx + 1}] \n・カテゴリ: ${categoryName}\n・問題文: ${question.question}\n・あなたの解答: ${userAnsText}\n・正解: ${correctAnsText}\n・解説: ${correctOption ? correctOption.rationale : "なし"}\n\n`;
+        }
+    });
+    document.getElementById('final-score').innerText = `${finalScore} / ${quizData.length} 問正解`;
+    const scorePercent = quizData.length > 0 ? Math.round((finalScore / quizData.length) * 100) : 0;
+    const modeLabel = appConfig.mode === "mock" ? "模擬試験" : "練習ドリル";
+    
+    let report = `あなたは優秀なAIメンターです。以下に添付した私のCBT（${modeLabel}）の結果ログを分析し、以下の2点を行ってください。\n`;
+    report += `1. 私が間違えた問題の解説を、専門用語を補足しながらさらに噛み砕いてCanvas上でレビューしてください。\n`;
+    report += `2. 私の弱点傾向（正解率の低いカテゴリ）を分析し、その分野に関する新しい類似問題を3問作成し、私が回答できるようにCanvas上で出題してください。\n\n`;
+    report += `--- 以下、解答レポート ---\n`;
+    report += `■ 基本情報\n・実施モード: ${modeLabel}\n・実施日時: ${new Date().toLocaleString()}\n・総実施時間: ${totalTimeStr}\n・総合スコア: ${scorePercent}点\n\n■ カテゴリ別正解率\n`;
+    for (let cat in catStats) {
+        let rate = catStats[cat].total > 0 ? Math.round((catStats[cat].correct / catStats[cat].total) * 100) : 0;
+        report += `· ${cat}: ${rate}% (${catStats[cat].correct}/${catStats[cat].total})\n`;
+    }
+    
+    report += `\n■ 不正解問題の詳細\n${reportDetails || "なし（満点です！）"}`;
+    document.getElementById('report-text').value = report;
+}
+
+function copyReport() {
+    const txt = document.getElementById("report-text");
+    txt.select();
+    document.execCommand("copy");
+    showToast("レポートをクリップボードにコピーしました。");
+}
+</script>
+</body>
+</html>
